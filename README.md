@@ -17,17 +17,16 @@
 ## 安装（与 ZCodeBox 相同的插件市场体验）
 
 1. 先安装 **ZCode 4.2.4 (Windows)** 并打开过一次，在「模型设置」中至少配置一个自定义供应商（有 Base URL 与 API Key）。
-2. 将本仓库推送到 GitHub（见下方[上传到 Git](#上传到-git)），并确保 `main` 与 `plugin-releases` 分支都已推送。
-3. 在 ZCode 中打开：**设置 → 插件 → 添加市场**，粘贴：
+2. 在 ZCode 中打开：**设置 → 插件 → 添加市场**，粘贴：
    ```
-   https://github.com/<你的GitHub用户名>/<仓库名>#plugin-releases
+   https://github.com/olanderum-create/zmodel-pull#plugin-releases
    ```
-   （如果提示风险确认，勾选已了解风险；也可以使用 `#main`。）
-4. 在插件市场中安装 **ZModel Pull**。
-5. **打开或恢复一个会话**：插件的 `SessionStart` hook 会自动检查 `app.asar` 是否已注入；未注入或注入路径过期时会自动安装/修复（会修改 ZCode 的 `app.asar`）。
+   （如果提示风险确认，勾选已了解风险；也可以使用 `https://github.com/olanderum-create/zmodel-pull#main`。）
+3. 在插件市场中安装 **ZModel Pull**。
+4. **打开或恢复一个会话**：插件的 `SessionStart` hook 会自动检查 `app.asar` 是否已注入；未注入或注入路径过期时会自动安装/修复（会修改 ZCode 的 `app.asar`）。
    - 若 ZCode 正在运行、Windows 文件锁导致无法立即替换，hook 会启动独立的退出后 watcher，等 ZCode 完全退出后自动完成替换，无需手动重试。
-6. **完全退出 ZCode（托盘图标右键退出，只关窗口不算）并重新打开**。
-7. 设置 → 模型设置 → 选择一个自定义供应商 → 点击模型列表旁的「⚡ 拉取模型」。
+5. **完全退出 ZCode（托盘图标右键退出，只关窗口不算）并重新打开**。
+6. 设置 → 模型设置 → 选择一个自定义供应商 → 点击模型列表旁的「⚡ 拉取模型」。
 
 ### 以后 ZCode 升级了怎么办？
 
@@ -91,17 +90,18 @@ python plugins\zmodel-pull\patch_asar.py restore
 
 `--asar` 可指定 `app.asar`、`ZCode.exe` 或 ZCode 安装目录；也可用环境变量 `ZCODE_ASAR` / `ZMODEL_ASAR` 或 `ZCODE_PROVIDER_CONFIG` 覆盖自动探测。
 
-## 上传到 Git
+## 更新仓库
 
-在 GitHub 建一个空仓库（不要勾选初始化 README / .gitignore），然后在本仓库目录执行：
+本仓库地址：**https://github.com/olanderum-create/zmodel-pull**（`main` 与 `plugin-releases` 两个分支内容相同）。
+
+修改代码后，在仓库目录执行：
 
 ```bat
-git remote add origin https://github.com/<你的GitHub用户名>/<仓库名>.git
-git push -u origin main
+git push origin main
 git push origin main:plugin-releases
 ```
 
-- `plugin-releases` 分支与 `main` 内容相同，专门作为 ZCode 插件市场地址的稳定引用：`https://github.com/<你的GitHub用户名>/<仓库名>#plugin-releases`。
+- `plugin-releases` 分支与 `main` 内容相同，专门作为 ZCode 插件市场地址的稳定引用：`https://github.com/olanderum-create/zmodel-pull#plugin-releases`。
 - ZCode 添加市场时是直接读取该分支根目录的 `marketplace.json` 与 `plugins/zmodel-pull/`，所以**不需要** GitHub Release 或 CI；每次更新代码后重新执行上面两条 push 命令即可。
 - 修改插件文件后，先运行 `python scripts/update_manifest.py` 更新 `packageLayout.files`，再提交。
 - 提交前确认没有 `local-config.json`、`*.log`、`backup-*/`、`__pycache__` 等本机文件进入暂存区（`.gitignore` 已默认忽略）。

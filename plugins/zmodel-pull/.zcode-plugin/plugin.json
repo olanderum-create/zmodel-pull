@@ -9,6 +9,8 @@
   "author": {
     "name": "zmodel-pull contributors"
   },
+  "homepage": "https://github.com/olanderum-create/zmodel-pull",
+  "repository": "https://github.com/olanderum-create/zmodel-pull",
   "license": "MIT",
   "keywords": [
     "zcode",

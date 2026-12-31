@@ -2,7 +2,8 @@
   "name": "zmodel-pull-marketplace",
   "description": "zmodel-pull 插件市场：给 ZCode 模型设置页增加「⚡ 拉取模型」按钮；安装插件后打开或恢复会话会自动检查/修复注入（修改 app.asar，完全退出并重开 ZCode 后生效）。",
   "owner": {
-    "name": "zmodel-pull"
+    "name": "olanderum-create",
+    "url": "https://github.com/olanderum-create"
   },
   "plugins": [
     {
