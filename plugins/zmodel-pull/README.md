@@ -9,6 +9,16 @@ ZCode 插件：在「模型设置 → 自定义供应商」的模型列表旁增
 - 保存前自动备份（最多保留最近 10 个 `.bak-zmodel-*`）并原子写入
 - 本地桥接服务只监听 `127.0.0.1:47851`，接口需要随机 token
 
+## ⚠️ 重要的事情说三遍
+
+1. 安装/更新插件或 ZCode 升级覆盖 `app.asar` 后，必须先打开/恢复一个会话触发自动修复，再完全退出 ZCode（托盘退出）重新打开，功能才会生效。
+2. 添加插件市场报 `fetch failed`，是 `api.github.com` / `github.com` 的 DNS 污染或网络问题，请走代理或修改 hosts。
+3. 仅适配 ZCode 4.2.4（Windows）；修改 `app.asar` 前会自动保留备份。
+
+注意事项（第 2 遍）：先进入/恢复一个会话触发自动修复 → 完全退出 ZCode → 重新打开；市场 `fetch failed` 请走代理或改 hosts；仅适配 ZCode 4.2.4 Windows。
+
+注意事项（第 3 遍）：先进入/恢复一个会话触发自动修复 → 完全退出 ZCode → 重新打开；市场 `fetch failed` 请走代理或改 hosts；仅适配 ZCode 4.2.4 Windows。
+
 ## 安装与生效
 
 1. 在 ZCode → 设置 → 插件 → 添加市场，粘贴本仓库地址（`https://github.com/olanderum-create/zmodel-pull#plugin-releases`）。

@@ -6,6 +6,26 @@
 
 > 非 ZCode 官方插件。通过「ZCode 插件 + SessionStart hook 自动修改 `app.asar` 注入」实现，当前适配并测试于 **ZCode 4.2.4 (win-x64)**。仅供学习、研究与个人使用，请先阅读文末免责声明。
 
+## ⚠️ 重要的事情说三遍（务必看完再装）
+
+### 注意事项（第 1 遍）
+
+1. **安装/更新插件、或 ZCode 升级覆盖 `app.asar` 后，必须先进入/恢复一个会话（回到工作区，进入任意任务或新建任务），看到“已排定注入”提示后，再完全退出 ZCode（托盘图标右键退出，只关窗口不算；任务管理器里不能有 ZCode 进程）并重新打开，功能才会生效。**
+2. **如果“添加插件市场”报 `Failed to materialize public GitHub plugin source archive ... fetch failed`，是本机 `api.github.com` / `github.com` 被 DNS 污染或网络不通；请开代理，或在 hosts 里指向真实 IP（详见[常见问题](#常见问题)）。**
+3. **本项目仅适配 ZCode 4.2.4（Windows），会修改 `app.asar`（自动保留 `.bak-zmodel` 备份）；请确认信任本项目再使用。**
+
+### 注意事项（第 2 遍）
+
+1. 安装/更新插件、或 ZCode 升级覆盖 `app.asar` 后，必须先进入/恢复一个会话触发自动修复，再完全退出 ZCode 并重新打开，功能才会生效。
+2. 添加插件市场报 `fetch failed`，是 `api.github.com` / `github.com` 的 DNS 污染或网络问题，请走代理或修改 hosts。
+3. 仅适配 ZCode 4.2.4（Windows）；修改 `app.asar` 前会自动保留备份。
+
+### 注意事项（第 3 遍）
+
+1. 安装/更新插件、或 ZCode 升级覆盖 `app.asar` 后，必须先进入/恢复一个会话触发自动修复，再完全退出 ZCode 并重新打开，功能才会生效。
+2. 添加插件市场报 `fetch failed`，是 `api.github.com` / `github.com` 的 DNS 污染或网络问题，请走代理或修改 hosts。
+3. 仅适配 ZCode 4.2.4（Windows）；修改 `app.asar` 前会自动保留备份。
+
 ## 功能
 
 - 在模型设置页「+ 添加模型」旁注入「⚡ 拉取模型」按钮
@@ -61,6 +81,7 @@
 - **自动注入失败**：查看插件目录下 `patch_asar.log` / `pending_apply.log`；重启 ZCode 会在新会话再次自动重试。也可以在完全退出 ZCode 后手动运行 `python plugins/zmodel-pull/patch_asar.py install`（需要系统 Python）。
 - **端口被占用**：本地桥接固定使用 `127.0.0.1:47851`。若被其它程序占用，可在 `inject-main.cjs`、`zmodel-server.cjs`、`zmodel-overlay.js` 三处同时改成其它端口。
 - **安全软件告警**：注入会修改 ZCode 的 `app.asar`，可能被杀毒软件/安全策略提示，请自行判断是否使用。
+- **添加插件市场报 `fetch failed`**：在终端执行 `curl https://api.github.com/` 和 `curl https://github.com/` 测试；如果失败，说明本机 `api.github.com` / `github.com` 被 DNS 污染或网络不通。可以开启代理，或以管理员权限在 `C:\Windows\System32\drivers\etc\hosts` 添加真实 IP（例如本机验证可用的 `20.205.243.168 api.github.com`、`20.205.243.166 github.com`，IP 可能变化，以实际可 ping 通的为准）。
 - **数据与隐私**：工具只在本机读取/写入 `provider_config.json`，不会把 API Key 打印到日志或上传；运行时会请求当前供应商的 `/models` 与 `https://models.dev/models.json`。
 
 ## 项目结构
