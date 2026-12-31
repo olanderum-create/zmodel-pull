@@ -20,6 +20,7 @@ import copy
 import hashlib
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -279,26 +280,52 @@ def read_index_bytes(asar):
         return f.read(int(node['size']))
 
 
-def is_patched(asar):
+INJECT_LINE_RE = re.compile(
+    rb';\s*(?:/\*zmodel-pull-inject\*/\s*)?import\("file:///[^"\r\n]*?/inject-main\.cjs"\)'
+    rb'\.then\(function\(\)\{return null;\},function\(\)\{return null;\}\);\s*$'
+)
+
+
+def _has_inject_line(data):
+    """index.js 末尾是否是本插件的注入行（不依赖注入路径里的目录名）。"""
     try:
-        return MARK.encode('utf-8') in read_index_bytes(asar)
+        if isinstance(data, str):
+            data = data.encode('utf-8', 'ignore')
+        return bool(INJECT_LINE_RE.search(data))
     except Exception:
         return False
 
 
+def _strip_inject_lines(data):
+    """去掉 index.js 末尾所有旧的注入行（用于从已注入 asar 自愈重注入）。"""
+    if isinstance(data, str):
+        data = data.encode('utf-8', 'ignore')
+    removed = False
+    while True:
+        m = INJECT_LINE_RE.search(data)
+        if not m:
+            break
+        start = m.start()
+        if start > 0 and data[start - 1:start] == b'\n':
+            start -= 1
+        data = data[:start] + data[m.end():]
+        removed = True
+    return data, removed
+
+
 def injected_state(asar):
-    """返回 current（注入行=当前插件路径）/ stale（旧注入路径或旧版本）/ none / unreadable。"""
+    """current=注入行与当前插件路径一致 / stale=存在旧注入行 / none / unreadable。"""
     try:
         data = read_index_bytes(asar)
     except Exception:
         return "unreadable"
-    mark = MARK.encode('utf-8')
-    if mark not in data:
+    if not _has_inject_line(data):
         return "none"
-    line = inject_line().encode('utf-8')
-    if data.endswith(line) and data.count(mark) == 1:
-        return "current"
-    return "stale"
+    return "current" if data.endswith(inject_line().encode('utf-8')) else "stale"
+
+
+def is_patched(asar):
+    return injected_state(asar) in ("current", "stale")
 
 
 def _same_file(a, b):
@@ -323,10 +350,9 @@ def build_new(source_asar, out_asar=None):
     with open(source_asar, 'rb') as f:
         f.seek(base + old_off)
         old_bytes = f.read(old_size)
-    if MARK.encode('utf-8') in old_bytes:
-        raise SystemExit("ERR 源 asar 已包含注入内容，无法再次注入")
+    clean_bytes, _stripped = _strip_inject_lines(old_bytes)
     line_bytes = inject_line().encode('utf-8')
-    new_bytes = old_bytes + line_bytes
+    new_bytes = clean_bytes + line_bytes
     new_node = copy.deepcopy(node)
     new_node['size'] = len(new_bytes)
     new_node['offset'] = str(data_len)  # 相对 base
@@ -394,16 +420,16 @@ def do_install(explicit_asar=None, only_build=False):
             print("已注入且注入路径一致，跳过:", asar)
             _save_local(asar)
             return
-        # 注入路径变化（移动了项目目录）或旧版本注入：只能从未注入备份重建
-        if not bak.is_file() or is_patched(bak):
-            raise SystemExit(
-                "ERR 当前 app.asar 已注入但注入路径已变化，且没有可用的未注入备份。\n"
-                "  请先重装 ZCode 或用原始备份恢复后再运行安装。")
-        print("检测到旧注入路径，基于未注入备份重新注入…")
-        source = bak
+        # 注入路径变化（移动了项目目录/插件更新）或旧版本注入：优先从未注入备份重建，备份不可用时从当前包清理旧注入行自愈
+        if bak.is_file() and not is_patched(bak):
+            print("检测到旧注入路径，基于未注入备份重新注入…")
+            source = bak
+        else:
+            print("检测到旧注入路径，将从当前包清理旧注入行后重新注入…")
+            source = asar
     else:
-        # 未注入：备份缺失，或备份是旧版本（ZCode 更新过）时刷新备份
-        if (not bak.is_file()) or not _same_file(asar, bak):
+        # 未注入：备份缺失、被污染或备份是旧版本（ZCode 更新过）时刷新备份
+        if (not bak.is_file()) or is_patched(bak) or not _same_file(asar, bak):
             try:
                 shutil.copy2(asar, bak)
                 print("BACKUP →", bak)
@@ -495,11 +521,12 @@ def auto_install(explicit_asar=None, spawn_watcher=True):
         return {"status": "failed", "message": "读取 app.asar 失败"}
     bak = Path(str(asar) + ".bak-zmodel")
     if state == "stale":
-        if not bak.is_file() or is_patched(bak):
-            return {"status": "failed", "message": "当前注入来自旧路径且缺少未注入备份，请重装 ZCode 后重试"}
-        source = bak
+        if bak.is_file() and not is_patched(bak):
+            source = bak
+        else:
+            source = asar  # 备份缺失/被污染时直接从当前包清理旧注入行后重建（自愈）
     else:  # none：未注入
-        if (not bak.is_file()) or not _same_file(asar, bak):
+        if (not bak.is_file()) or is_patched(bak) or not _same_file(asar, bak):
             try:
                 shutil.copy2(asar, bak)
             except OSError as e:

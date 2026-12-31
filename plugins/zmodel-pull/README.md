@@ -13,7 +13,7 @@ ZCode 插件：在「模型设置 → 自定义供应商」的模型列表旁增
 
 1. 在 ZCode → 设置 → 插件 → 添加市场，粘贴本仓库地址（`https://github.com/olanderum-create/zmodel-pull#plugin-releases`）。
 2. 安装 **ZModel Pull** 插件。
-3. 打开或恢复一个会话：插件的 `SessionStart` hook 会自动检查并注入（会修改 ZCode 的 `app.asar`）；如 ZCode 正在运行无法直接替换，会自动排定补丁并在完全退出后完成替换。
+3. 打开或恢复一个会话（回到工作区，进入任意任务或新建任务，让 `SessionStart` hook 运行；**只在设置页停留不会触发 hook**）：插件的 hook 会自动检查并注入（会修改 ZCode 的 `app.asar`）；如 ZCode 正在运行无法直接替换，会自动排定补丁并在完全退出后完成替换。
 4. **完全退出 ZCode（托盘右键退出）再重新打开**，注入生效。
 5. 设置 → 模型设置 → 选择一个自定义供应商 → 点击模型列表旁的「⚡ 拉取模型」。
 

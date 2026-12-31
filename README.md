@@ -25,7 +25,7 @@
    ```
    （如果提示风险确认，勾选已了解风险；也可以使用 `https://github.com/olanderum-create/zmodel-pull#main`。）
 3. 在插件市场中安装 **ZModel Pull**。
-4. **打开或恢复一个会话**：插件的 `SessionStart` hook 会自动检查 `app.asar` 是否已注入；未注入或注入路径过期时会自动安装/修复（会修改 ZCode 的 `app.asar`）。
+4. **打开或恢复一个会话**（回到工作区，进入任意任务或新建任务，让 `SessionStart` hook 运行；**只在设置页停留或只重启不会触发 hook**）：插件的 `SessionStart` hook 会自动检查 `app.asar` 是否已注入；未注入或注入路径过期时会自动安装/修复（会修改 ZCode 的 `app.asar`）。
    - 若 ZCode 正在运行、Windows 文件锁导致无法立即替换，hook 会启动独立的退出后 watcher，等 ZCode 完全退出后自动完成替换，无需手动重试。
 5. **完全退出 ZCode（托盘图标右键退出，只关窗口不算）并重新打开**。
 6. 设置 → 模型设置 → 选择一个自定义供应商 → 点击模型列表旁的「⚡ 拉取模型」。
