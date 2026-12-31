@@ -24,3 +24,7 @@ ZCode 插件：在「模型设置 → 自定义供应商」的模型列表旁增
 - **还原**：完全退出 ZCode 后，在插件目录运行 `python patch_asar.py restore`（使用 `.bak-zmodel` 备份还原；没有系统 Python 时可用 ZCode 的 `zcode-python`），或者重新安装 ZCode。
 
 > 本插件不是 ZCode 官方插件，通过修改 `app.asar` 实现功能，请自行评估风险。仅适配 ZCode 4.2.4 (Windows)，其他版本未验证。
+
+## 致谢
+
+首先感谢 [zcode-token-usage-statusbar](https://github.com/ByteRax/zcode-token-usage-statusbar) 原作者（[xhwxt](https://github.com/xhwxt) / [ByteRax](https://github.com/ByteRax)）以及 [LINUX DO](https://linux.do/) 社区。本人能力有限，本项目只是学习交流作品，需要魔改的朋友请自行 fork 修改。
