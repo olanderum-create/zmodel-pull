@@ -22,6 +22,7 @@ import json
 import os
 import shutil
 import struct
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -285,6 +286,21 @@ def is_patched(asar):
         return False
 
 
+def injected_state(asar):
+    """返回 current（注入行=当前插件路径）/ stale（旧注入路径或旧版本）/ none / unreadable。"""
+    try:
+        data = read_index_bytes(asar)
+    except Exception:
+        return "unreadable"
+    mark = MARK.encode('utf-8')
+    if mark not in data:
+        return "none"
+    line = inject_line().encode('utf-8')
+    if data.endswith(line) and data.count(mark) == 1:
+        return "current"
+    return "stale"
+
+
 def _same_file(a, b):
     try:
         sa, sb = os.stat(a), os.stat(b)
@@ -409,6 +425,106 @@ def do_install(explicit_asar=None, only_build=False):
     return new_path
 
 
+def _pid_alive(pid):
+    if not pid or pid <= 0:
+        return False
+    if os.name == "nt":
+        try:
+            import ctypes
+            h = ctypes.windll.kernel32.OpenProcess(0x1000, False, int(pid))  # PROCESS_QUERY_LIMITED_INFORMATION
+            if not h:
+                return False
+            code = ctypes.c_ulong()
+            ok = ctypes.windll.kernel32.GetExitCodeProcess(h, ctypes.byref(code))
+            ctypes.windll.kernel32.CloseHandle(h)
+            return bool(ok) and code.value == 259  # STILL_ACTIVE
+        except Exception:
+            return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def start_pending_watcher(asar):
+    """拉起独立后台进程 pending_apply.py，等 ZCode 退出后把 .zmodel-new 替换为 app.asar。"""
+    script = HERE / "pending_apply.py"
+    if not script.is_file():
+        return False
+    lock = Path(str(asar) + ".zmodel-watcher.pid")
+    try:
+        if lock.is_file():
+            pid = int(lock.read_text(encoding="utf-8").strip() or 0)
+            if _pid_alive(pid):
+                return True
+    except Exception:
+        pass
+    env = dict(os.environ)
+    env["ZMODEL_WATCH_ASAR"] = str(asar)
+    kwargs = {
+        "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
+        "close_fds": True, "env": env, "cwd": str(HERE),
+    }
+    if os.name == "nt":
+        kwargs["creationflags"] = getattr(subprocess, "DETACHED_PROCESS", 0x8) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
+    try:
+        subprocess.Popen([sys.executable, str(script)], **kwargs)
+        return True
+    except Exception as e:
+        _log("WATCHER_SPAWN_FAILED: %s" % e)
+        return False
+
+
+def auto_install(explicit_asar=None, spawn_watcher=True):
+    """SessionStart hook 用：检查并按需自动注入/修复 app.asar。
+    返回 {'status': 'current'|'installed'|'pending'|'failed'|'no_asar', 'message': str}。
+    Windows 下 ZCode 运行中通常无法直接替换 app.asar，此时保留 .zmodel-new 并拉起 watcher，
+    ZCode 完全退出后自动完成替换。
+    """
+    asar, how = find_asar(explicit_asar)
+    if not asar:
+        return {"status": "no_asar", "message": "未找到 ZCode 的 app.asar"}
+    asar = Path(asar)
+    if not _check_layout(asar):
+        return {"status": "failed", "message": "app.asar 结构无法识别（可能不是 ZCode 4.2.x）"}
+    state = injected_state(asar)
+    if state == "current":
+        return {"status": "current"}
+    if state == "unreadable":
+        return {"status": "failed", "message": "读取 app.asar 失败"}
+    bak = Path(str(asar) + ".bak-zmodel")
+    if state == "stale":
+        if not bak.is_file() or is_patched(bak):
+            return {"status": "failed", "message": "当前注入来自旧路径且缺少未注入备份，请重装 ZCode 后重试"}
+        source = bak
+    else:  # none：未注入
+        if (not bak.is_file()) or not _same_file(asar, bak):
+            try:
+                shutil.copy2(asar, bak)
+            except OSError as e:
+                return {"status": "failed", "message": "备份 app.asar 失败（请完全退出 ZCode 后重试）: %s" % e}
+        source = asar
+    new_path = build_new(source, out_asar=str(asar))
+    try:
+        os.replace(new_path, asar)
+        _log("AUTO_INSTALLED %s" % asar)
+        _save_local(asar)
+        return {"status": "installed", "message": "已注入，需完全退出并重开 ZCode 生效"}
+    except OSError as e:
+        if spawn_watcher and os.path.exists(new_path) and start_pending_watcher(asar):
+            _save_local(asar)
+            _log("PENDING %s (%s)" % (asar, e))
+            return {"status": "pending", "message": "已排定注入，完全退出 ZCode 后会自动替换，再重新打开即可"}
+        try:
+            if os.path.exists(new_path):
+                os.remove(new_path)
+        except OSError:
+            pass
+        _log("AUTO_INSTALL_FAILED %s: %s" % (asar, e))
+        return {"status": "failed", "message": "替换 app.asar 失败（请完全退出 ZCode 后重试）: %s" % e}
+
+
 def cmd_status(explicit_asar=None):
     print("项目目录:", HERE)
     print("Python:", sys.executable)
@@ -427,9 +543,11 @@ def cmd_status(explicit_asar=None):
         return 1
     print("size:", os.path.getsize(asar))
     patched = is_patched(asar)
+    state = injected_state(asar)
     print("patched:", patched)
+    print("inject_state:", state)
     if patched:
-        print("inject_path_current:", read_index_bytes(asar).endswith(inject_line().encode('utf-8')))
+        print("inject_path_current:", state == "current")
     bak = str(asar) + ".bak-zmodel"
     print("backup:", os.path.exists(bak), bak)
     print("pending_new:", os.path.exists(str(asar) + ".zmodel-new"))

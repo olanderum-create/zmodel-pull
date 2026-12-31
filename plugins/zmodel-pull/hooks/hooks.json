@@ -1,0 +1,19 @@
+{
+  "description": "zmodel-pull：会话启动时检查 ZCode app.asar 是否已注入「拉取模型」按钮；未注入或插件路径变化时自动安装/修复（会修改 app.asar，完全退出并重开 ZCode 后生效）。hook 解释器按 zcode-python → python3 → python → py -3 回退（zcode-python 为 ZCode 自带托管解释器）。",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": true,
+            "command": "zcode-python \"${ZCODE_PLUGIN_ROOT}/hooks/session-start.py\" || python3 \"${ZCODE_PLUGIN_ROOT}/hooks/session-start.py\" || python \"${ZCODE_PLUGIN_ROOT}/hooks/session-start.py\" || py -3 \"${ZCODE_PLUGIN_ROOT}/hooks/session-start.py\"",
+            "timeoutMs": 60000,
+            "statusMessage": "zmodel-pull: 检查注入状态…"
+          }
+        ]
+      }
+    ]
+  }
+}
