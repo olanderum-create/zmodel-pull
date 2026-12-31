@@ -35,6 +35,10 @@ ZCode 插件：在「模型设置 → 自定义供应商」的模型列表旁增
 
 > 本插件不是 ZCode 官方插件，通过修改 `app.asar` 实现功能，请自行评估风险。仅适配 ZCode 4.2.4 (Windows)，其他版本未验证。
 
-## 致谢
+## 鸣谢与原作者
 
-首先感谢 [zcode-token-usage-statusbar](https://github.com/ByteRax/zcode-token-usage-statusbar) 原作者（[xhwxt](https://github.com/xhwxt) / [ByteRax](https://github.com/ByteRax)）以及 [LINUX DO](https://linux.do/) 社区。本人能力有限，本项目只是学习交流作品，需要魔改的朋友请自行 fork 修改。
+- **原作者**：[ByteRax](https://github.com/ByteRax)、[xhwxt](https://github.com/xhwxt)
+- **原项目**：[ByteRax/zcode-token-usage-statusbar](https://github.com/ByteRax/zcode-token-usage-statusbar)（fork 自 [xhwxt/zcode-token-usage-statusbar](https://github.com/xhwxt/zcode-token-usage-statusbar)）
+- **社区**：[LINUX DO](https://linux.do/)
+
+感谢原作者与社区的无私分享；本人能力有限，本项目只是学习交流作品，需要魔改的朋友请自行 fork 修改。

@@ -2,7 +2,13 @@
 
 给 Windows 上的 **ZCode** 模型设置页增加「⚡ 拉取模型」按钮的 ZCode 插件：一键从当前自定义供应商的 `/models` 拉取模型列表，从 [models.dev](https://models.dev) 匹配上下文窗口 / 最大输出 / 图片能力，并写回 ZCode 的模型配置。
 
-> **致谢**：首先感谢 [zcode-token-usage-statusbar](https://github.com/ByteRax/zcode-token-usage-statusbar) 原作者（[xhwxt](https://github.com/xhwxt) / [ByteRax](https://github.com/ByteRax)）以及 [LINUX DO](https://linux.do/) 社区。本人能力有限，本项目只是学习交流作品，需要魔改的朋友请自行 fork 修改。
+## 鸣谢与原作者
+
+- **原作者**：[ByteRax](https://github.com/ByteRax)、[xhwxt](https://github.com/xhwxt)
+- **原项目**：[ByteRax/zcode-token-usage-statusbar](https://github.com/ByteRax/zcode-token-usage-statusbar)（fork 自 [xhwxt/zcode-token-usage-statusbar](https://github.com/xhwxt/zcode-token-usage-statusbar)）
+- **社区**：[LINUX DO](https://linux.do/)
+
+本项目的插件形态、插件市场结构、`SessionStart` 自动注入/修复与退出后替换等思路参考了原项目，在此感谢原作者与社区的无私分享。本人能力有限，本项目只是学习交流作品，需要魔改的朋友请自行 fork 修改。
 
 > 非 ZCode 官方插件。通过「ZCode 插件 + SessionStart hook 自动修改 `app.asar` 注入」实现，当前适配并测试于 **ZCode 4.2.4 (win-x64)**。仅供学习、研究与个人使用，请先阅读文末免责声明。
 
