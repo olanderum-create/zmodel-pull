@@ -6,6 +6,16 @@
 
 > 非 ZCode 官方插件。通过「ZCode 插件 + SessionStart hook 自动修改 `app.asar` 注入」实现，当前适配并测试于 **ZCode 4.2.4 (win-x64)**。仅供学习、研究与个人使用，请先阅读文末免责声明。
 
+## 界面截图
+
+模型设置页：模型列表旁的「⚡ 拉取模型」按钮
+
+<img src="docs/screenshots/model-pull-button.png" width="760" alt="模型列表旁的 ⚡ 拉取模型按钮">
+
+点击后的模型选择弹窗（默认跟随当前打开的供应商，可手动切换）：
+
+<img src="docs/screenshots/model-pull-modal.png" width="720" alt="选择要同步的模型弹窗">
+
 ## ⚠️ 重要的事情说三遍（务必看完再装）
 
 ### 注意事项（第 1 遍）
