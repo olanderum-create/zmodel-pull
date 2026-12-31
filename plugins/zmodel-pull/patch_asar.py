@@ -473,8 +473,31 @@ def _pid_alive(pid):
         return False
 
 
+def _find_pythonw():
+    """查找无控制台窗口的 pythonw.exe（避免 watcher 弹出黑色终端窗口）。"""
+    try:
+        exe = Path(sys.executable)
+    except Exception:
+        return None
+    cands = [exe.with_name("pythonw.exe")]
+    p = exe.parent
+    for _ in range(6):
+        cands.append(p / "pythonw.exe")
+        cands.append(p / "python" / "pythonw.exe")
+        cands.append(p / "Scripts" / "pythonw.exe")
+        p = p.parent
+    for c in cands:
+        try:
+            if c.is_file():
+                return str(c)
+        except OSError:
+            pass
+    return None
+
+
 def start_pending_watcher(asar):
-    """拉起独立后台进程 pending_apply.py，等 ZCode 退出后把 .zmodel-new 替换为 app.asar。"""
+    """拉起独立后台进程 pending_apply.py，等 ZCode 退出后把 .zmodel-new 替换为 app.asar。
+    Windows 上优先用 pythonw.exe（无控制台窗口）并以 CREATE_NO_WINDOW 回退，避免弹出黑色终端。"""
     script = HERE / "pending_apply.py"
     if not script.is_file():
         return False
@@ -492,14 +515,25 @@ def start_pending_watcher(asar):
         "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
         "close_fds": True, "env": env, "cwd": str(HERE),
     }
+    py = sys.executable
     if os.name == "nt":
-        kwargs["creationflags"] = getattr(subprocess, "DETACHED_PROCESS", 0x8) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
+        pyw = _find_pythonw()
+        if pyw:
+            py = pyw
+            kwargs["creationflags"] = getattr(subprocess, "DETACHED_PROCESS", 0x8) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
+        else:
+            kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
     try:
-        subprocess.Popen([sys.executable, str(script)], **kwargs)
+        subprocess.Popen([py, str(script)], **kwargs)
         return True
     except Exception as e:
-        _log("WATCHER_SPAWN_FAILED: %s" % e)
-        return False
+        try:
+            kwargs.pop("creationflags", None)
+            subprocess.Popen([py, str(script)], **kwargs)
+            return True
+        except Exception:
+            _log("WATCHER_SPAWN_FAILED: %s" % e)
+            return False
 
 
 def auto_install(explicit_asar=None, spawn_watcher=True):

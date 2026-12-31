@@ -1,6 +1,6 @@
 {
   "name": "zmodel-pull",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "在 ZCode 模型设置页添加「⚡ 拉取模型」按钮：默认跟随当前打开的供应商拉取 /models，匹配 models.dev 上下文/输出上限并写回配置。会话启动时自动检查/修复注入（修改 app.asar，完全退出并重开 ZCode 后生效）。",
   "description_i18n": {
     "en": "Adds a Pull Models button to ZCode's model settings: pulls /models from the currently opened provider, enriches context/output limits from models.dev, and saves to ZCode config. The SessionStart hook auto-installs/repairs the app.asar injection (fully quit and reopen ZCode).",

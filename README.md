@@ -57,6 +57,7 @@
 ## 常见问题
 
 - **装完插件后没有提示/按钮没出现**：确认已打开或恢复一个会话触发 `SessionStart` hook；确认之后已**完全退出并重开** ZCode；确认页面有「添加模型」按钮（只有模型设置页的供应商详情会出现）；ZCode 版本是否为 4.2.4。页面文案变化时可在 `plugins/zmodel-pull/zmodel-overlay.js` 的 `findAddButton()` 中补充按钮文案。
+- **退出后替换时弹出黑色终端窗口？** 0.2.1 及更早版本的退出后 watcher 会弹出控制台窗口；0.2.2 起改用 pythonw/无窗口方式启动，不再弹窗，请更新插件。看到该窗口说明补丁正在等待 ZCode 完全退出（托盘右键退出），退出后会自动替换并关闭。
 - **自动注入失败**：查看插件目录下 `patch_asar.log` / `pending_apply.log`；重启 ZCode 会在新会话再次自动重试。也可以在完全退出 ZCode 后手动运行 `python plugins/zmodel-pull/patch_asar.py install`（需要系统 Python）。
 - **端口被占用**：本地桥接固定使用 `127.0.0.1:47851`。若被其它程序占用，可在 `inject-main.cjs`、`zmodel-server.cjs`、`zmodel-overlay.js` 三处同时改成其它端口。
 - **安全软件告警**：注入会修改 ZCode 的 `app.asar`，可能被杀毒软件/安全策略提示，请自行判断是否使用。
