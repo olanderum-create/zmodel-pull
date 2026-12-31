@@ -21,9 +21,13 @@ def log(msg):
 
 
 def main():
-    asar = (os.environ.get("ZMODEL_WATCH_ASAR") or "").strip()
+    asar = ""
+    if len(sys.argv) > 1:
+        asar = sys.argv[1].strip()
     if not asar:
-        log("missing ZMODEL_WATCH_ASAR")
+        asar = (os.environ.get("ZMODEL_WATCH_ASAR") or "").strip()
+    if not asar:
+        log("missing asar argument / ZMODEL_WATCH_ASAR")
         return 1
     asar = Path(asar)
     new = Path(str(asar) + ".zmodel-new")

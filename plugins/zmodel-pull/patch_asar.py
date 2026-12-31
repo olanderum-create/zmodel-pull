@@ -495,9 +495,30 @@ def _find_pythonw():
     return None
 
 
+def _spawn_watcher_wmi(py, script, asar):
+    """通过 WMI Win32_Process.Create 启动 watcher：脱离 ZCode 进程树/Job，pythonw 无窗口。"""
+    try:
+        import base64
+        cmdline = '"%s" "%s" "%s"' % (py, script, asar)
+        b64 = base64.b64encode(cmdline.encode('utf-16le')).decode('ascii')
+        ps = ("$ErrorActionPreference='Stop';"
+              "$cmd=[Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('%s'));"
+              "$r=Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine=$cmd};"
+              "if ($r.ReturnValue -ne 0) { exit 1 }" % b64)
+        r = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            timeout=25, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000))
+        return r.returncode == 0
+    except Exception as e:
+        _log("WMI_WATCHER_FAILED: %s" % e)
+        return False
+
+
 def start_pending_watcher(asar):
     """拉起独立后台进程 pending_apply.py，等 ZCode 退出后把 .zmodel-new 替换为 app.asar。
-    Windows 上优先用 pythonw.exe（无控制台窗口）并以 CREATE_NO_WINDOW 回退，避免弹出黑色终端。"""
+    Windows 上优先通过 WMI 创建进程（脱离 ZCode 的进程树/Job，pythonw 无窗口），
+    避免 ZCode 退出时 watcher 被一起结束或弹出黑色终端。"""
     script = HERE / "pending_apply.py"
     if not script.is_file():
         return False
@@ -520,16 +541,21 @@ def start_pending_watcher(asar):
         pyw = _find_pythonw()
         if pyw:
             py = pyw
-            kwargs["creationflags"] = getattr(subprocess, "DETACHED_PROCESS", 0x8) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
-        else:
-            kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
+        if _spawn_watcher_wmi(py, str(script), str(asar)):
+            return True
+        # WMI 不可用时的回退：直接无窗口启动（尝试脱离 Job）
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
+        if pyw:
+            flags |= getattr(subprocess, "DETACHED_PROCESS", 0x8)
+        flags |= getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0x01000000)
+        kwargs["creationflags"] = flags
     try:
-        subprocess.Popen([py, str(script)], **kwargs)
+        subprocess.Popen([py, str(script), str(asar)], **kwargs)
         return True
     except Exception as e:
         try:
-            kwargs.pop("creationflags", None)
-            subprocess.Popen([py, str(script)], **kwargs)
+            kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
+            subprocess.Popen([py, str(script), str(asar)], **kwargs)
             return True
         except Exception:
             _log("WATCHER_SPAWN_FAILED: %s" % e)
